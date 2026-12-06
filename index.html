@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Voice Quest — English Speaking Challenge</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:'Segoe UI',Tahoma,sans-serif}
+body{background:linear-gradient(135deg,#1e1b4b,#312e81,#4c1d95);min-height:100vh;color:#fff}
+.wrap{max-width:900px;margin:0 auto;padding:20px}
+.screen{display:none;animation:fade .5s ease}
+.screen.on{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(15px)}to{opacity:1;transform:none}}
+.card{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.15);border-radius:20px;padding:25px;margin-bottom:15px;backdrop-filter:blur(10px)}
+h1{font-size:34px;text-align:center;margin-bottom:10px;background:linear-gradient(135deg,#fbbf24,#f472b6,#8b5cf6);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.sub{text-align:center;color:#e9d5ff;margin-bottom:20px}
+.big{font-size:70px;text-align:center;display:block;margin-bottom:10px}
+input{width:100%;background:rgba(255,255,255,.12);border:2px solid rgba(255,255,255,.25);color:#fff;padding:14px;border-radius:12px;font-size:16px;margin-bottom:12px}
+input::placeholder{color:rgba(255,255,255,.55)}
+input:focus{outline:none;border-color:#a78bfa}
+button{background:linear-gradient(135deg,#8b5cf6,#6366f1);color:#fff;border:none;padding:14px 28px;border-radius:30px;font-size:16px;font-weight:700;cursor:pointer;transition:.25s;box-shadow:0 4px 15px rgba(139,92,246,.4)}
+button:hover:not(:disabled){transform:translateY(-2px);box-shadow:0 6px 20px rgba(139,92,246,.6)}
+button:disabled{opacity:.45;cursor:not-allowed}
+.btn-red{background:linear-gradient(135deg,#ef4444,#dc2626)}
+.btn-green{background:linear-gradient(135deg,#22c55e,#16a34a)}
+.btn-orange{background:linear-gradient(135deg,#f59e0b,#ef4444)}
+.btn-blue{background:linear-gradient(135deg,#3b82f6,#2563eb)}
+.center{text-align:center}
+.row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.head{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:15px}
+.box{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.15);border-radius:12px;padding:10px 16px;text-align:center;min-width:85px}
+.box .l{font-size:11px;color:#e9d5ff}
+.box .v{font-size:20px;font-weight:700;color:#fbbf24}
+.pname{font-size:16px;font-weight:700;color:#fbbf24}
+.pclass{font-size:13px;color:#e9d5ff}
+.bar{height:10px;background:rgba(255,255,255,.12);border-radius:6px;overflow:hidden;margin-bottom:12px}
+.bar>i{display:block;height:100%;width:0;background:linear-gradient(90deg,#8b5cf6,#f472b6);transition:width .4s}
+.tbar>i{background:linear-gradient(90deg,#22c55e,#fbbf24,#ef4444);width:100%;transition:width 1s linear}
+.ttext{display:flex;justify-content:space-between;font-size:13px;color:#e9d5ff;margin-bottom:5px}
+.task-tag{display:inline-block;background:linear-gradient(135deg,#f59e0b,#ef4444);padding:5px 14px;border-radius:20px;font-size:12px;font-weight:700;margin-bottom:12px}
+.task-text{font-size:22px;line-height:1.7;margin:20px 0;padding:20px;background:rgba(255,255,255,.05);border-left:4px solid #fbbf24;border-radius:10px;font-style:italic}
+.transcription{display:none;background:rgba(251,191,36,.15);border:1px solid #fbbf24;border-radius:10px;padding:12px;margin-top:10px;font-size:15px;color:#fbbf24}
+.transcription.show{display:block}
+.mic-indicator{display:flex;align-items:center;justify-content:center;gap:10px;padding:15px;margin:15px 0;border-radius:12px;background:rgba(255,255,255,.05);min-height:60px}
+.mic-dot{width:16px;height:16px;border-radius:50%;background:#6b7280;transition:.3s}
+.mic-dot.rec{background:#ef4444;animation:pulse 1s infinite}
+@keyframes pulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.3);opacity:.7}}
+.mic-text{font-size:15px;color:#e9d5ff}
+audio{width:100%;margin:10px 0;border-radius:10px}
+.fb{min-height:28px;text-align:center;font-weight:700;font-size:17px;margin:12px 0}
+.fb.ok{color:#4ade80}
+.fb.no{color:#f87171}
+.fb.info{color:#fbbf24}
+#err{display:none;background:#7f1d1d;border:1px solid #ef4444;padding:12px;border-radius:10px;margin-bottom:12px;font-size:13px}
+#status{margin-top:14px;text-align:center;font-weight:700;min-height:24px}
+.rec-list{margin-top:15px}
+.rec-item{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:10px;padding:10px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.rec-item .name{font-size:14px;color:#fbbf24;font-weight:600}
+.rec-item .status{font-size:12px;padding:4px 10px;border-radius:12px}
+.status.sent{background:rgba(34,197,94,.3);color:#4ade80}
+.status.pending{background:rgba(251,191,36,.3);color:#fbbf24}
+@media(max-width:600px){h1{font-size:26px}.task-text{font-size:18px}button{padding:12px 20px;font-size:14px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div id="err"></div>
+
+<!-- ЭКРАН 1: РЕГИСТРАЦИЯ -->
+<div class="screen on" id="s1">
+  <div class="card">
+    <span class="big">🎙️</span>
+    <h1>Voice Quest</h1>
+    <p class="sub">English Speaking Challenge</p>
+    <p class="sub">📝 Прочитай английские тексты вслух и запиши своё произношение</p>
+    <input id="ln" type="text" placeholder="Фамилия / Last name" autocomplete="off">
+    <input id="fn" type="text" placeholder="Имя / First name" autocomplete="off">
+    <input id="cl" type="text" placeholder="Класс / Class (например 7А)" autocomplete="off">
+    <div class="fb no" id="regErr"></div>
+    <div class="center"><button id="startBtn">🚀 Начать игру</button></div>
+  </div>
+</div>
+
+<!-- ЭКРАН 2: ИГРА -->
+<div class="screen" id="s2">
+  <div class="head">
+    <div class="box" style="text-align:left">
+      <div class="pname" id="pName">—</div>
+      <div class="pclass" id="pClass">—</div>
+    </div>
+    <div class="box"><div class="l">Задание</div><div class="v" id="vNum">1/5</div></div>
+    <div class="box"><div class="l">Записей</div><div class="v" id="vDone">0</div></div>
+  </div>
+  <div class="bar"><i id="prog"></i></div>
+
+  <div class="card">
+    <div class="task-tag" id="taskTag">📚 Задание</div>
+    <div class="task-text" id="taskText">—</div>
+    <button class="btn-orange" id="hintBtn" style="font-size:14px;padding:8px 18px">💡 Подсказка (транскрипция)</button>
+    <div class="transcription" id="trans"></div>
+  </div>
+
+  <div class="card">
+    <div class="ttext"><span>⏱️ Подготовка</span><span id="tVal">10с</span></div>
+    <div class="bar tbar"><i id="tFill"></i></div>
+
+    <div class="mic-indicator">
+      <div class="mic-dot" id="micDot"></div>
+      <div class="mic-text" id="micText">Нажми «Начать запись», когда будешь готов</div>
+    </div>
+
+    <audio id="audio" controls style="display:none"></audio>
+
+    <div class="row">
+      <button class="btn-red" id="recBtn">⏺ Начать запись</button>
+      <button class="btn-green" id="stopBtn" disabled>⏹ Остановить</button>
+      <button class="btn-blue" id="sendBtn" disabled>📤 Отправить</button>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <button id="retryBtn" disabled style="background:#6b7280">🔄 Записать заново</button>
+      <button id="nextBtn" disabled>Следующее задание →</button>
+    </div>
+
+    <div class="fb" id="fb"></div>
+  </div>
+</div>
+
+<!-- ЭКРАН 3: РЕЗУЛЬТАТ -->
+<div class="screen" id="s3">
+  <div class="card center">
+    <span class="big">🏆</span>
+    <h1>Отличная работа!</h1>
+    <p class="sub" id="rPlayer">—</p>
+    <p class="sub">Ты записал все 5 заданий. Аудиофайлы отправлены учителю.</p>
+    <div class="rec-list" id="recList"></div>
+    <div id="status"></div>
+    <div class="row" style="margin-top:20px">
+      <button id="againBtn">🔄 Играть снова</button>
+    </div>
+  </div>
+</div>
+
+</div>
+
+<script>
+/* ===== ССЫЛКА НА GOOGLE APPS SCRIPT ===== */
+var SCRIPT_URL = "ВСТАВЬ_СЮДА_ССЫЛКУ_НА_APPS_SCRIPT";
+
+/* ===== ПЕРЕХВАТ ОШИБОК ===== */
+window.onerror = function(msg, src, line){
+  var e = document.getElementById("err");
+  e.style.display = "block";
+  e.textContent = "Ошибка: " + msg + " (строка " + line + ")";
+  return false;
+};
+
+/* ===== ЗАДАНИЯ ===== */
+var TASKS = [
+  {
+    tag: "📖 Стихотворение · Easy",
+    text: "Twinkle, twinkle, little star,\nHow I wonder what you are!\nUp above the world so high,\nLike a diamond in the sky.",
+    trans: "[ˈtwɪŋkl, ˈtwɪŋkl, ˈlɪtl stɑːr]"
+  },
+  {
+    tag: "🗣️ Скороговорка · Medium",
+    text: "She sells sea-shells on the sea-shore.\nThe shells she sells are sea-shells, I'm sure.",
+    trans: "[ʃiː selz siː-ʃelz ɒn ðə siː-ʃɔːr]"
+  },
+  {
+    tag: "💬 Диалог · Medium",
+    text: "— Hello! How are you today?\n— I'm fine, thanks. And you?\n— I'm great! What are you doing?\n— I'm reading a book about animals.",
+    trans: "Обрати внимание на интонацию вопросов ↗ и ответов ↘"
+  },
+  {
+    tag: "🖼️ Описание · Hard",
+    text: "My favourite animal is a cat. It is small and fluffy. It has green eyes and a long tail. It likes to sleep on the sofa and drink milk. I love my cat very much.",
+    trans: "[maɪ ˈfeɪvərɪt ˈænɪml iz ə kæt]"
+  },
+  {
+    tag: "📚 Рассказ · Hard",
+    text: "Last summer my family went to the sea. We stayed in a small hotel near the beach. Every morning we swam in the sea and built sandcastles. In the evening we walked along the shore and watched the sunset. It was the best holiday ever!",
+    trans: "Обрати внимание на прошедшее время: went, stayed, swam, built, walked"
+  }
+];
+
+/* ===== СОСТОЯНИЕ ===== */
+var player = {ln:"", fn:"", cl:""};
+var taskOrder = [];
+var taskIdx = 0;
+var done = 0;
+var records = []; // {taskNum, blob, sent}
+var mediaRecorder = null;
+var audioChunks = [];
+var currentBlob = null;
+var prepTimer = null;
+var prepLeft = 10;
+
+/* ===== УТИЛИТЫ ===== */
+function $(id){ return document.getElementById(id); }
+function show(n){
+  $("s1").className = "screen";
+  $("s2").className = "screen";
+  $("s3").className = "screen";
+  $("s" + n).className = "screen on";
+}
+function fb(text, type){
+  var el = $("fb");
+  el.textContent = text;
+  el.className = "fb " + (type || "");
+}
+function shuffle(a){
+  var arr = a.slice();
+  for(var i=arr.length-1;i>0;i--){
+    var j=Math.floor(Math.random()*(i+1));
+    var x=arr[i]; arr[i]=arr[j]; arr[j]=x;
+  }
+  return arr;
+}
+
+/* ===== СТАРТ ===== */
+$("startBtn").onclick = function(){
+  var ln = $("ln").value.trim();
+  var fn = $("fn").value.trim();
+  var cl = $("cl").value.trim();
+  if(!ln || !fn || !cl){ $("regErr").textContent = "⚠️ Заполните все три поля"; return; }
+  $("regErr").textContent = "";
+  player = {ln:ln, fn:fn, cl:cl};
+  $("pName").textContent = ln + " " + fn;
+  $("pClass").textContent = "Класс: " + cl;
+
+  // Случайный порядок заданий
+  taskOrder = shuffle([0,1,2,3,4]);
+  taskIdx = 0;
+  done = 0;
+  records = [];
+  $("vDone").textContent = "0";
+
+  show(2);
+  loadTask();
+};
+
+/* ===== ЗАГРУЗКА ЗАДАНИЯ ===== */
+function loadTask(){
+  var t = TASKS[taskOrder[taskIdx]];
+  $("taskTag").textContent = t.tag;
+  $("taskText").textContent = t.text;
+  $("trans").textContent = t.trans;
+  $("trans").className = "transcription";
+  $("vNum").textContent = (taskIdx+1) + "/" + TASKS.length;
+  $("prog").style.width = (taskIdx / TASKS.length * 100) + "%";
+  fb("", "");
+
+  // Сброс состояния записи
+  currentBlob = null;
+  audioChunks = [];
+  $("audio").style.display = "none";
+  $("audio").src = "";
+  $("recBtn").disabled = false;
+  $("stopBtn").disabled = true;
+  $("sendBtn").disabled = true;
+  $("retryBtn").disabled = true;
+  $("nextBtn").disabled = true;
+  $("micDot").className = "mic-dot";
+  $("micText").textContent = "Нажми «Начать запись», когда будешь готов";
+
+  // Таймер подготовки
+  prepLeft = 10;
+  tickPrep();
+  prepTimer = setInterval(function(){
+    prepLeft--;
+    tickPrep();
+    if(prepLeft <= 0){
+      clearInterval(prepTimer);
+      $("micText").textContent = "⏰ Время подготовки вышло — можешь начинать запись!";
+    }
+  }, 1000);
+}
+
+function tickPrep(){
+  $("tVal").textContent = prepLeft + "с";
+  $("tFill").style.width = (prepLeft / 10 * 100) + "%";
+}
+
+/* ===== ПОДСКАЗКА ===== */
+$("hintBtn").onclick = function(){
+  $("trans").classList.toggle("show");
+};
+
+/* ===== НАЧАЛО ЗАПИСИ ===== */
+$("recBtn").onclick = async function(){
+  try {
+    // Запрашиваем микрофон
+    var stream = await navigator.mediaDevices.getUserMedia({audio: true});
+
+    // Определяем поддерживаемый формат
+    var mimeType = "audio/webm";
+    if(MediaRecorder.isTypeSupported("audio/webm;codecs=opus")) mimeType = "audio/webm;codecs=opus";
+    else if(MediaRecorder.isTypeSupported("audio/ogg;codecs=opus")) mimeType = "audio/ogg;codecs=opus";
+
+    mediaRecorder = new MediaRecorder(stream, {mimeType: mimeType});
+    audioChunks = [];
+
+    mediaRecorder.ondataavailable = function(e){
+      if(e.data.size > 0) audioChunks.push(e.data);
+    };
+
+    mediaRecorder.onstop = function(){
+      currentBlob = new Blob(audioChunks, {type: mimeType});
+      var url = URL.createObjectURL(currentBlob);
+      $("audio").src = url;
+      $("audio").style.display = "block";
+      $("sendBtn").disabled = false;
+      $("retryBtn").disabled = false;
+      $("micDot").className = "mic-dot";
+      $("micText").textContent = "✅ Запись готова. Прослушай и отправь.";
+      fb("✅ Запись создана! Прослушай и нажми «Отправить»", "ok");
+
+      // Останавливаем микрофон
+      stream.getTracks().forEach(function(t){ t.stop(); });
+    };
+
+    mediaRecorder.start();
+    clearInterval(prepTimer);
+    $("recBtn").disabled = true;
+    $("stopBtn").disabled = false;
+    $("micDot").className = "mic-dot rec";
+    $("micText").textContent = "🔴 Идёт запись... Говори чётко и не торопись";
+    fb("🎙️ Запись началась! Говори в микрофон", "info");
+
+  } catch(err){
+    fb("❌ Не удалось получить доступ к микрофону. Разреши доступ в настройках браузера.", "no");
+    console.error(err);
+  }
+};
+
+/* ===== ОСТАНОВКА ЗАПИСИ ===== */
+$("stopBtn").onclick = function(){
+  if(mediaRecorder && mediaRecorder.state !== "inactive"){
+    mediaRecorder.stop();
+  }
+  $("stopBtn").disabled = true;
+};
+
+/* ===== ОТПРАВКА ===== */
+$("sendBtn").onclick = async function(){
+  if(!currentBlob){ fb("❌ Нет записи", "no"); return; }
+
+  var btn = $("sendBtn");
+  btn.disabled = true;
+  fb("⏳ Отправка...", "info");
+
+  // Конвертируем Blob в Base64
+  var base64 = await blobToBase64(currentBlob);
+
+  var fileName = player.ln + " " + player.fn + ".webm";
+  var taskNum = taskIdx + 1;
+  var taskTitle = TASKS[taskOrder[taskIdx]].tag;
+
+  var data = {
+    fileName: fileName,
+    fileBase64: base64,
+    lastName: player.ln,
+    firstName: player.fn,
+    studentClass: player.cl,
+    taskNumber: taskNum,
+    taskTitle: taskTitle,
+    dateTime: new Date().toLocaleString("ru-RU")
+  };
+
+  // Проверка URL
+  if(SCRIPT_URL.indexOf("ВСТАВЬ") !== -1 || !SCRIPT_URL.startsWith("http")){
+    fb("⚠️ Ссылка на Apps Script не настроена. Файл сохранён локально.", "info");
+    records.push({taskNum: taskNum, title: taskTitle, sent: false});
+    afterSent();
+    return;
+  }
+
+  try {
+    await fetch(SCRIPT_URL, {
+      method: "POST",
+      mode: "no-cors",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify(data)
+    });
+    records.push({taskNum: taskNum, title: taskTitle, sent: true});
+    fb("✅ Файл отправлен учителю!", "ok");
+    afterSent();
+  } catch(err){
+    fb("❌ Ошибка отправки. Проверь интернет.", "no");
+    btn.disabled = false;
+  }
+};
+
+function blobToBase64(blob){
+  return new Promise(function(resolve){
+    var reader = new FileReader();
+    reader.onloadend = function(){
+      // Убираем префикс data:audio/...;base64,
+      var str = reader.result.toString();
+      var base64 = str.split(",")[1];
+      resolve(base64);
+    };
+    reader.readAsDataURL(blob);
+  });
+}
+
+function afterSent(){
+  done++;
+  $("vDone").textContent = done;
+  $("nextBtn").disabled = false;
+  $("sendBtn").disabled = true;
+  $("retryBtn").disabled = true;
+}
+
+/* ===== ПОВТОР ===== */
+$("retryBtn").onclick = function(){
+  currentBlob = null;
+  audioChunks = [];
+  $("audio").style.display = "none";
+  $("audio").src = "";
+  $("recBtn").disabled = false;
+  $("stopBtn").disabled = true;
+  $("sendBtn").disabled = true;
+  $("retryBtn").disabled = true;
+  $("nextBtn").disabled = true;
+  $("micDot").className = "mic-dot";
+  $("micText").textContent = "Нажми «Начать запись» ещё раз";
+  fb("🔄 Запись сброшена. Можешь начать заново.", "info");
+
+  // Перезапуск таймера подготовки
+  prepLeft = 10;
+  tickPrep();
+  prepTimer = setInterval(function(){
+    prepLeft--;
+    tickPrep();
+    if(prepLeft <= 0){
+      clearInterval(prepTimer);
+      $("micText").textContent = "⏰ Время подготовки вышло — можешь начинать запись!";
+    }
+  }, 1000);
+};
+
+/* ===== СЛЕДУЮЩЕЕ ЗАДАНИЕ ===== */
+$("nextBtn").onclick = function(){
+  taskIdx++;
+  if(taskIdx >= TASKS.length){
+    finish();
+  } else {
+    loadTask();
+  }
+};
+
+/* ===== ФИНАЛ ===== */
+function finish(){
+  show(3);
+  $("rPlayer").textContent = player.ln + " " + player.fn + " · Класс " + player.cl;
+  var list = $("recList");
+  list.innerHTML = "";
+  records.forEach(function(r){
+    var div = document.createElement("div");
+    div.className = "rec-item";
+    div.innerHTML = '<div class="name">Задание ' + r.taskNum + ': ' + r.title + '</div>' +
+      '<div class="status ' + (r.sent ? 'sent' : 'pending') + '">' + (r.sent ? '✅ Отправлено' : '⏳ Локально') + '</div>';
+    list.appendChild(div);
+  });
+}
+
+/* ===== ЗАНОВО ===== */
+$("againBtn").onclick = function(){
+  taskOrder = shuffle([0,1,2,3,4]);
+  taskIdx = 0;
+  done = 0;
+  records = [];
+  $("vDone").textContent = "0";
+  show(2);
+  loadTask();
+};
+</script>
+</body>
+</html>
